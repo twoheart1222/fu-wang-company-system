@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>富旺國際醫療管理系統</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-logo" src="assets/fw-logo.png" alt="富旺國際醫療">
+        <div>
+          <strong>富旺國際醫療</strong>
+          <small>管理系統</small>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard">總覽</button>
+        <button class="nav-btn" data-view="overview">財務總覽</button>
+        <button class="nav-btn" data-view="inventory">庫存管理</button>
+        <button class="nav-btn" data-view="customers">廠商管理</button>
+        <button class="nav-btn" data-view="orders">訂單管理</button>
+        <button class="nav-btn" data-view="quotations">估價單</button>
+        <button class="nav-btn" data-view="purchaseOrders">訂購單</button>
+      </nav>
+      <div class="sidebar-foot">
+        <button id="exportData" class="ghost-btn">匯出資料</button>
+        <label class="ghost-btn import-label">
+          匯入資料
+          <input id="importData" type="file" accept="application/json">
+        </label>
+        <button id="resetData" class="danger-text">重置範例資料</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">總覽</h1>
+          <p id="pageSubtitle">產品資料依照 fwmedical.com.tw 可讀取的產品列表建立。</p>
+        </div>
+        <div class="today" id="todayLabel"></div>
+      </header>
+
+      <section id="dashboard" class="view active-view">
+        <div class="metric-grid">
+          <article class="metric">
+            <span>產品品項</span>
+            <strong id="metricProducts">0</strong>
+          </article>
+          <article class="metric warn">
+            <span>低於安全庫存</span>
+            <strong id="metricLowStock">0</strong>
+          </article>
+          <article class="metric">
+            <span>廠商數</span>
+            <strong id="metricCustomers">0</strong>
+          </article>
+          <article class="metric">
+            <span>本月訂單金額</span>
+            <strong id="metricRevenue">$0</strong>
+          </article>
+        </div>
+        <div class="split-layout">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>待處理訂單</h2>
+              <button class="small-btn" data-view-jump="orders">查看</button>
+            </div>
+            <div id="pendingOrders" class="compact-list"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>庫存警示</h2>
+              <button class="small-btn" data-view-jump="inventory">查看</button>
+            </div>
+            <div id="lowStockList" class="compact-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="overview" class="view">
+        <div class="toolbar overview-toolbar">
+          <input id="overviewSearch" type="search" placeholder="搜尋產品、客戶、廠商">
+          <select id="overviewReportType" aria-label="報表類型">
+            <option value="month">月報</option>
+            <option value="year">年報</option>
+          </select>
+          <input id="overviewMonth" type="month" aria-label="選擇月份">
+          <input id="overviewYear" class="hidden-control" type="number" min="2000" max="2100" step="1" aria-label="選擇年份">
+          <button id="downloadOverviewPdf" class="primary-btn" type="button">下載 PDF 報表</button>
+          <button id="downloadOverviewExcel" class="ghost-btn" type="button">下載 Excel 報表</button>
+        </div>
+        <div class="metric-grid overview-metrics">
+          <article class="metric">
+            <span>出貨售價總額</span>
+            <strong id="overviewSalesAmount">$0</strong>
+          </article>
+          <article class="metric">
+            <span>出貨成本總額</span>
+            <strong id="overviewSalesCost">$0</strong>
+          </article>
+          <article class="metric">
+            <span>毛利</span>
+            <strong id="overviewGrossProfit">$0</strong>
+          </article>
+          <article class="metric">
+            <span>毛利率</span>
+            <strong id="overviewGrossMargin">0%</strong>
+          </article>
+          <article class="metric">
+            <span>進貨金額</span>
+            <strong id="overviewPurchaseAmount">$0</strong>
+          </article>
+          <article class="metric">
+            <span>估價單金額</span>
+            <strong id="overviewQuoteAmount">$0</strong>
+          </article>
+          <article class="metric">
+            <span>運費 / 其他費用</span>
+            <strong id="overviewFreightAmount">$0</strong>
+          </article>
+          <article class="metric">
+            <span>庫存成本估值</span>
+            <strong id="overviewInventoryValue">$0</strong>
+          </article>
+        </div>
+        <div class="overview-grid">
+          <section class="panel overview-panel wide">
+            <div class="panel-head">
+              <h2>產品進出貨明細</h2>
+              <span class="muted" id="overviewRangeLabel"></span>
+            </div>
+            <div class="table-wrap overview-table-wrap">
+              <table class="overview-table">
+                <thead>
+                  <tr>
+                    <th>產品</th>
+                    <th>出貨數量</th>
+                    <th>售價</th>
+                    <th>成本</th>
+                    <th>毛利</th>
+                    <th>毛利率</th>
+                    <th>進貨數量</th>
+                    <th>進貨金額</th>
+                    <th>運費</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewProductRows"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel overview-panel">
+            <div class="panel-head">
+              <h2>客戶銷售排行</h2>
+            </div>
+            <div id="overviewCustomerRows" class="compact-list"></div>
+          </section>
+          <section class="panel overview-panel">
+            <div class="panel-head">
+              <h2>廠商進貨排行</h2>
+            </div>
+            <div id="overviewVendorRows" class="compact-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="inventory" class="view">
+        <div class="toolbar">
+          <input id="productSearch" type="search" placeholder="搜尋產品、分類或廠牌型號">
+          <select id="categoryFilter"></select>
+          <button id="newProduct" class="primary-btn">新增產品</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>產品</th>
+                <th>分類</th>
+                <th>庫存</th>
+                <th>安全量</th>
+                <th>位置</th>
+                <th>狀態</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="productRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="customers" class="view">
+        <div class="toolbar">
+          <input id="customerSearch" type="search" placeholder="搜尋廠商、分類、聯絡人、電話">
+          <select id="vendorMainFilter"></select>
+          <select id="vendorSubFilter"></select>
+          <button id="newCustomer" class="primary-btn">新增廠商</button>
+          <button id="importInstrumentVendors" class="ghost-btn">匯入儀器行聯絡簿</button>
+        </div>
+        <div id="customerGrid" class="card-grid"></div>
+      </section>
+
+      <section id="orders" class="view">
+        <div class="toolbar">
+          <input id="orderSearch" type="search" placeholder="搜尋訂單、廠商、狀態">
+          <select id="orderStatusFilter">
+            <option value="">全部狀態</option>
+            <option value="詢價">詢價</option>
+            <option value="已報價">已報價</option>
+            <option value="處理中">處理中</option>
+            <option value="已出貨">已出貨</option>
+            <option value="已完成">已完成</option>
+            <option value="取消">取消</option>
+          </select>
+          <button id="newOrder" class="primary-btn">新增訂單</button>
+        </div>
+        <div id="orderList" class="order-list"></div>
+      </section>
+
+      <section id="quotations" class="view">
+        <div class="document-actions">
+          <input id="quotationSearch" type="search" placeholder="搜尋已儲存估價單">
+          <button id="newQuotationDraft" class="ghost-btn">清空重填</button>
+          <button id="saveQuotationDraft" class="primary-btn">儲存估價單</button>
+          <button id="printQuotationDraft" class="ghost-btn">列印</button>
+          <button id="pdfQuotationDraft" class="ghost-btn">下載PDF</button>
+        </div>
+        <div class="document-builder">
+          <section class="builder-panel">
+            <div class="builder-section">
+              <div class="builder-section-head">
+                <span class="section-step">01</span>
+                <div>
+                  <h2>估價基本資料</h2>
+                  <p>選擇估價對象，確認單號、日期與聯絡資訊。</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <label>單號<input id="quoteDocId"></label>
+                <label>日期<input id="quoteDate" type="date"></label>
+                <label class="wide">從廠商選擇<select id="quoteCustomerSelect"></select></label>
+                <label class="wide">估價對象<input id="quoteCustomerName"></label>
+                <label>ATTN<input id="quoteAttn"></label>
+                <label>TEL NO<input id="quoteTel"></label>
+                <label>FAX NO<input id="quoteFax"></label>
+                <label class="wide">有效期限<input id="quoteValidUntil"></label>
+                <label class="wide">公司聯絡資訊<textarea id="quoteCompanyLine" rows="2"></textarea></label>
+                <label>紙張<select id="quotePaper"><option value="white">純白</option><option value="warm">暖米</option><option value="mint">薄荷</option><option value="gray">淡灰</option></select></label>
+                <label>字級<select id="quoteFontSize"><option>12</option><option selected>13</option><option>14</option><option>15</option></select></label>
+                <label>預覽輔助<select id="quotePrintGuide"><option value="show">顯示列印範圍</option><option value="hide">隱藏列印範圍</option></select></label>
+              </div>
+            </div>
+            <div class="builder-section">
+              <div class="section-title-row">
+                <div class="builder-section-head compact">
+                  <span class="section-step">02</span>
+                  <div>
+                    <h2>估價品項明細</h2>
+                    <p>先選庫存分類與品名，系統會帶入廠牌型號。</p>
+                  </div>
+                </div>
+                <button id="addQuoteDraftLine" class="small-btn">新增項目</button>
+              </div>
+              <div class="draft-line-header quote">
+                <span>庫存分類</span>
+                <span>庫存品名</span>
+                <span>品名</span>
+                <span>廠牌型號</span>
+                <span>單位</span>
+                <span>數量</span>
+                <span>單價</span>
+              </div>
+              <div id="quoteDraftLines" class="draft-lines"></div>
+            </div>
+            <div class="builder-section">
+              <div class="builder-section-head">
+                <span class="section-step">03</span>
+                <div>
+                  <h2>備註與條款</h2>
+                  <p>補充付款條件、保固說明與其他交付文字。</p>
+                </div>
+              </div>
+              <label>備註 / 付款條件<textarea id="quoteNote"></textarea></label>
+              <label>保固說明<textarea id="quoteWarranty"></textarea></label>
+            </div>
+          </section>
+          <section class="preview-panel">
+            <div class="preview-toolbar">
+              <span>04 A4 列印預覽</span>
+              <span>虛線為列印安全範圍</span>
+            </div>
+            <div id="quotationPreview" class="print-sheet-preview"></div>
+          </section>
+        </div>
+        <div id="quotationList" class="order-list"></div>
+      </section>
+
+      <section id="purchaseOrders" class="view">
+        <div class="document-actions">
+          <input id="purchaseOrderSearch" type="search" placeholder="搜尋已儲存訂購單">
+          <button id="newPurchaseOrderDraft" class="ghost-btn">清空重填</button>
+          <button id="savePurchaseOrderDraft" class="primary-btn">儲存訂購單</button>
+          <button id="printPurchaseOrderDraft" class="ghost-btn">列印</button>
+          <button id="pdfPurchaseOrderDraft" class="ghost-btn">下載PDF</button>
+        </div>
+        <div class="document-builder">
+          <section class="builder-panel">
+            <div class="builder-section">
+              <div class="builder-section-head">
+                <span class="section-step">01</span>
+                <div>
+                  <h2>廠商與訂購資料</h2>
+                  <p>依大分類、小分類選擇廠商，並確認聯絡與地址資料。</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <label>單號<input id="poDocId"></label>
+                <label>日期<input id="poDate" type="date"></label>
+                <label>大分類<select id="poDraftMain"></select></label>
+                <label>小分類<select id="poDraftSub"></select></label>
+                <label class="wide">廠商<select id="poDraftVendor"></select></label>
+                <label class="wide">廠商名稱<input id="poVendorName"></label>
+                <label>聯絡人<input id="poContact"></label>
+                <label>電話<input id="poPhone"></label>
+                <label>統一編號<input id="poTaxId"></label>
+                <label class="wide">地址<input id="poAddress"></label>
+                <label class="wide">公司聯絡資訊<textarea id="poCompanyLine" rows="2"></textarea></label>
+                <label>預覽輔助<select id="poPrintGuide"><option value="show">顯示列印範圍</option><option value="hide">隱藏列印範圍</option></select></label>
+              </div>
+            </div>
+            <div class="builder-section">
+              <div class="section-title-row">
+                <div class="builder-section-head compact">
+                  <span class="section-step">02</span>
+                  <div>
+                    <h2>訂購品項明細</h2>
+                    <p>先選庫存分類與品名，再填數量與單價。</p>
+                  </div>
+                </div>
+                <button id="addPoDraftLine" class="small-btn">新增品項</button>
+              </div>
+              <div class="draft-line-header purchase">
+                <span>庫存分類</span>
+                <span>庫存品名</span>
+                <span>品名</span>
+                <span>廠牌型號</span>
+                <span>數量</span>
+                <span>單價</span>
+              </div>
+              <div id="poDraftLines" class="draft-lines"></div>
+            </div>
+            <div class="builder-section">
+              <div class="builder-section-head">
+                <span class="section-step">03</span>
+                <div>
+                  <h2>備註與收發章</h2>
+                  <p>填寫訂購備註，必要時上傳收發章圖片。</p>
+                </div>
+              </div>
+              <label>備註<textarea id="poNote"></textarea></label>
+              <label>收發章圖片<input id="poStampDraftUpload" type="file" accept="image/*"></label>
+              <div id="poStampDraftPreview" class="stamp-preview"></div>
+            </div>
+          </section>
+          <section class="preview-panel">
+            <div class="preview-toolbar">
+              <span>04 A4 列印預覽</span>
+              <span>虛線為列印安全範圍</span>
+            </div>
+            <div id="purchaseOrderPreview" class="print-sheet-preview"></div>
+          </section>
+        </div>
+        <div id="purchaseOrderList" class="order-list"></div>
+      </section>
+    </main>
+
+    <dialog id="editorDialog">
+      <form id="editorForm" method="dialog">
+        <div class="dialog-head">
+          <h2 id="dialogTitle">編輯</h2>
+          <button type="button" class="icon-btn" id="closeDialog" aria-label="關閉">×</button>
+        </div>
+        <div id="dialogBody" class="dialog-body"></div>
+        <div class="dialog-actions">
+          <button type="button" id="deleteRecord" class="danger-btn">刪除</button>
+          <span></span>
+          <button type="button" id="cancelDialog" class="ghost-btn">取消</button>
+          <button type="submit" class="primary-btn">儲存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <template id="emptyStateTemplate">
+      <div class="empty-state">目前沒有資料</div>
+    </template>
+
+    <script src="seed-data.js"></script>
+    <script src="references/instrument-vendors.js"></script>
+    <script src="app.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  </body>
+</html>

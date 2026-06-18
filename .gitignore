@@ -1,0 +1,15 @@
+# Local/system files
+.DS_Store
+Thumbs.db
+
+# Reference-only source documents.
+# These files are useful while building the system, but should not be published
+# with a static web deployment.
+references/*.xls
+references/*.xlsx
+references/*.pdf
+references/fw-home.html
+
+# Runtime vendor data used by the app is intentionally not ignored.
+!references/instrument-vendors.js
+!references/instrument-vendors.json
